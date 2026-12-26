@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2a2440">
+<title>أوضتنا — لعبة كروت ليكم انتوا الاتنين</title>
+<style>
+  :root{
+    --ink:#2a2440;
+    --cream:#fff6ec;
+    --rose:#e2688a;
+    --rose-dark:#c8506f;
+    --gold:#f2b95c;
+    --muted:#6c6280;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    background:#201b30;color:var(--ink);
+    min-height:100vh;min-height:100dvh;
+    display:flex;justify-content:center;overflow-x:hidden;
+  }
+  #app{
+    width:100%;max-width:480px;min-height:100vh;min-height:100dvh;
+    background:var(--cream);position:relative;overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .screen{
+    display:none;flex-direction:column;flex:1;min-height:0;
+    padding:calc(12px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  .screen.active{display:flex}
+  .hidden{display:none!important}
+  svg.i{display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  svg.i.fill{fill:currentColor;stroke:none}
+
+  /* ---------- start ---------- */
+  .start-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+  .start-art{width:100%;max-width:270px;height:auto;display:block}
+  h1{font-size:29px;margin:0;color:#3a2f4a}
+  .start-sub{margin:0;font-size:14.5px;line-height:1.75;color:var(--muted);max-width:310px}
+  .btn{
+    border:0;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;
+    border-radius:16px;padding:15px 22px;transition:transform .12s ease,box-shadow .12s ease;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-main{
+    background:linear-gradient(180deg,#ef7f9c,#d9537a);color:#fff;
+    box-shadow:0 8px 18px rgba(200,80,111,.3);width:100%;max-width:320px;
+  }
+  .start-note{font-size:12.5px;line-height:1.7;color:#8b8199;margin:0;max-width:310px}
+
+  /* ---------- hud ---------- */
+  .hud{
+    background:linear-gradient(180deg,#3a3357,#2f2a48);
+    border-radius:18px;padding:11px 14px 12px;color:#fff;
+    box-shadow:0 8px 20px rgba(42,36,64,.18);
+  }
+  .hud-top{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+  .hud-top .label{opacity:.78}
+  .hud-score{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;color:#ffd0dd}
+  .bar{margin-top:7px;height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+  .bar-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#ffd08a,#f2749a);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .hud-bottom{margin-top:7px;display:flex;justify-content:space-between;font-size:11.5px;opacity:.7}
+
+  /* ---------- scene ---------- */
+  .scene{
+    position:relative;margin-top:9px;border-radius:18px;overflow:hidden;background:#2b2542;
+    box-shadow:0 8px 20px rgba(42,36,64,.14);
+  }
+  .scene > svg.room{display:block;width:100%;height:auto}
+  .char{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .scene.close .char-him{transform:translate(162px,128px) translateX(9px) rotate(4deg)}
+  .scene.close .char-her{transform:translate(228px,128px) translateX(-9px) rotate(-4deg)}
+  .scene .blush{opacity:0;transition:opacity .4s ease}
+  .scene.close .blush{opacity:.75}
+  .float-heart{position:absolute;width:18px;height:18px;color:#ff8fab;pointer-events:none;animation:rise 1.5s ease-out forwards}
+  @keyframes rise{
+    0%{opacity:0;transform:translateY(0) scale(.6)}
+    20%{opacity:1}
+    100%{opacity:0;transform:translateY(-80px) scale(1.15)}
+  }
+
+  /* ---------- turn ---------- */
+  .turn{margin:10px 2px 0;font-size:14.5px;font-weight:700;color:#4b3f60;display:flex;align-items:center;gap:8px}
+  .turn .dot{width:8px;height:8px;border-radius:50%;background:var(--rose);flex:none}
+  .turn small{font-weight:600;color:#8b8199;font-size:12.5px}
+
+  /* ---------- card ---------- */
+  .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:8px}
+  .deck-wrap{position:relative;width:100%;max-width:252px}
+  .deck-shadow{position:absolute;left:8px;right:8px;top:10px;bottom:-6px;border-radius:20px;background:#cdb9d3;box-shadow:0 2px 0 #bfa9c7}
+  .deck-shadow.two{left:15px;right:15px;top:18px;bottom:-11px;background:#dccfe0}
+  .card3d{perspective:1100px;position:relative;width:100%;height:250px}
+  .card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+  .card3d.flipped .card-inner{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:18px 16px;text-align:center;overflow:hidden;
+  }
+  .face-back{
+    background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.13), transparent 60%),
+      linear-gradient(160deg,#4a3f6b,#2e2848 60%,#3d3259);
+    border:2px solid var(--gold);box-shadow:0 10px 22px rgba(42,36,64,.28);color:#fff;
+    font-family:inherit;
+  }
+  .face-back .pattern{
+    position:absolute;inset:10px;border:1px dashed rgba(242,185,92,.55);border-radius:13px;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;
+  }
+  .face-back .big-heart{color:#ef7f9c}
+  .face-back .hint{font-size:15.5px;font-weight:800}
+  .face-back .hint2{font-size:11.5px;opacity:.65;font-weight:600}
+  .face-front{
+    transform:rotateY(180deg);background:#fffdfa;border:2px solid #efd9c6;
+    box-shadow:0 10px 22px rgba(42,36,64,.2);
+  }
+  .face-front .pip{position:absolute;top:10px;right:13px;font-size:12px;font-weight:800;color:#c9a08a}
+  .face-front .suit{position:absolute;bottom:8px;left:12px;color:#e6b8c5;font-size:14px}
+  .face-front .ico{color:var(--rose-dark);line-height:1}
+  .face-front h2{font-size:21px;margin:10px 0 6px;color:#3a2f4a}
+  .face-front p{margin:0;font-size:13.5px;line-height:1.7;color:#7a6f8a;max-width:200px}
+  .stamp{
+    position:absolute;top:12px;left:12px;transform:rotate(-10deg);
+    border:2.5px solid var(--rose-dark);color:var(--rose-dark);
+    border-radius:10px;padding:3px 9px;font-size:12.5px;font-weight:800;
+    background:rgba(255,255,255,.9);display:none;align-items:center;gap:4px;
+  }
+  .stamp.no{border-color:#9a92ad;color:#7d7590}
+  .card3d.answered .stamp{display:inline-flex}
+
+  /* ---------- controls ---------- */
+  .controls{margin-top:12px;display:flex;flex-direction:column;gap:9px;width:100%}
+  .controls .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .q-line{text-align:center;font-size:14px;font-weight:700;color:#5d5273;margin:0}
+  .btn-yes{background:linear-gradient(180deg,#ef7f9c,#d9537a);color:#fff;box-shadow:0 6px 16px rgba(200,80,111,.28);padding:15px 10px;font-size:16px}
+  .btn-no{background:#f1eaf3;color:#5d5273;padding:15px 10px;font-size:16px}
+  .btn-next{width:100%;background:#3a3357;color:#fff;padding:15px 10px;font-size:16px;box-shadow:0 6px 16px rgba(42,36,64,.22)}
+  .result-line{text-align:center;font-size:13.5px;line-height:1.7;color:#6c6280;margin:0}
+  .result-line b{color:var(--rose-dark)}
+
+  /* ---------- end ---------- */
+  .end-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;text-align:center}
+  .end-score{font-size:42px;font-weight:800;color:var(--rose-dark);line-height:1.1}
+  .end-score small{font-size:15px;font-weight:600;color:#8b8199;display:block;margin-top:2px}
+  .end-line{font-size:14.5px;line-height:1.8;color:#5d5273;margin:0;max-width:300px}
+  .end-pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .pill{background:#f6edf2;color:#6c5a76;border-radius:99px;padding:7px 13px;font-size:12.5px;font-weight:700}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-heart" viewBox="0 0 24 24">
+      <path d="M12 20.4S3.8 15.4 3.8 10.1c0-2.6 2-4.5 4.4-4.5 1.5 0 2.9.8 3.8 2 .9-1.2 2.3-2 3.8-2 2.4 0 4.4 1.9 4.4 4.5 0 5.3-8.2 10.3-8.2 10.3z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-hug" viewBox="0 0 24 24">
+      <path d="M12 14.6S7 11.5 7 8.5c0-1.6 1.3-2.9 2.8-2.9.9 0 1.7.4 2.2 1.1.5-.7 1.3-1.1 2.2-1.1 1.5 0 2.8 1.3 2.8 2.9 0 3-5 6.1-5 6.1z"/>
+      <path d="M3.6 13.2c1.3 3.6 4.4 6 8.4 6s7.1-2.4 8.4-6"/>
+    </symbol>
+    <symbol id="i-kiss" viewBox="0 0 24 24">
+      <path d="M3.8 11.6c2.7-2.7 5.4-3.8 8.2-3.8s5.5 1.1 8.2 3.8"/>
+      <path d="M3.8 12.6c2.7 3.1 5.4 4.4 8.2 4.4s5.5-1.3 8.2-4.4"/>
+      <path d="M7.6 12.1h8.8"/>
+    </symbol>
+    <symbol id="i-dance" viewBox="0 0 24 24">
+      <circle cx="8.6" cy="5.4" r="2.3"/>
+      <path d="M8.6 8.2v5.3"/>
+      <path d="M8.6 13.5l-2.5 5.7"/>
+      <path d="M8.6 13.5l2.5 5.7"/>
+      <path d="M8.6 10.1l-3.1 1.5"/>
+      <path d="M8.6 10.1l3.1-1.6"/>
+      <path d="M18.2 5.9v8.2"/>
+      <path d="M18.2 5.9l2.6-.8"/>
+      <ellipse cx="16.6" cy="15.1" rx="1.7" ry="1.5" transform="rotate(-12 16.6 15.1)"/>
+    </symbol>
+    <symbol id="i-massage" viewBox="0 0 24 24">
+      <path d="M6.6 9.6C5 10.7 4 12.4 4 14.3c0 2.7 2.2 4.9 4.9 4.9"/>
+      <path d="M17.4 9.6c1.6 1.1 2.6 2.8 2.6 4.7 0 2.7-2.2 4.9-4.9 4.9"/>
+      <path d="M9.4 6.6v2.6M12 5.4v2.8M14.6 6.6v2.6"/>
+    </symbol>
+    <symbol id="i-words" viewBox="0 0 24 24">
+      <path d="M20 12.1c0 3.6-3.6 6.5-8 6.5-1 0-2-.1-2.9-.4L5 20l.9-3.1C4.7 15.7 4 14 4 12.1 4 8.5 7.6 5.6 12 5.6s8 2.9 8 6.5z"/>
+      <circle cx="8.6" cy="12.1" r=".95" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12.1" r=".95" fill="currentColor" stroke="none"/>
+      <circle cx="15.4" cy="12.1" r=".95" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-sit" viewBox="0 0 24 24">
+      <path d="M5.6 12.2V9.4c0-1.1.9-2 2-2h8.8c1.1 0 2 .9 2 2v2.8"/>
+      <path d="M3.4 13.1c.9 0 1.6.7 1.6 1.6v1.6h14v-1.6c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6v2.4c0 .9-.7 1.6-1.6 1.6H3.4c-.9 0-1.6-.7-1.6-1.6v-2.4c0-.9.7-1.6 1.6-1.6z"/>
+      <path d="M7 19.3v1.2M17 19.3v1.2"/>
+    </symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24">
+      <path d="M3.2 12.4l3.6-3.6c1.2-1.2 3.1-1.2 4.3 0l.7.7"/>
+      <path d="M20.8 12.4l-3.6-3.6c-1.2-1.2-3.1-1.2-4.3 0l-.7.7"/>
+      <path d="M7.4 13.1l2.7 2.7c1.1 1.1 2.7 1.1 3.8 0l2.7-2.7"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="app">
+
+  <!-- ============ START ============ -->
+  <section class="screen active" id="screen-start">
+    <div class="start-wrap">
+      <svg class="start-art" viewBox="0 0 280 190" aria-hidden="true">
+        <defs>
+          <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3d3560"/><stop offset="1" stop-color="#2a2440"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="272" height="182" rx="26" fill="url(#sg)"/>
+        <circle cx="232" cy="34" r="3" fill="#fff" opacity=".45"/>
+        <circle cx="54" cy="44" r="2.4" fill="#fff" opacity=".35"/>
+        <circle cx="246" cy="62" r="2" fill="#fff" opacity=".3"/>
+        <g transform="translate(140,108)">
+          <g transform="rotate(-15) translate(-72,-6)">
+            <rect x="0" y="0" width="64" height="90" rx="9" fill="#e9d8c9" opacity=".9"/>
+          </g>
+          <g transform="rotate(-7) translate(-42,-10)">
+            <rect x="0" y="0" width="64" height="90" rx="9" fill="#fbf1e6" stroke="#e8d3bd"/>
+          </g>
+          <g transform="rotate(4) translate(-6,-12)">
+            <rect x="0" y="0" width="66" height="92" rx="10" fill="#fffdfa" stroke="#efd9c6"/>
+            <g transform="translate(33,46)" color="#c8506f">
+              <use href="#i-hug" width="34" height="34" x="-17" y="-17"/>
+            </g>
+          </g>
+          <g transform="rotate(16) translate(30,-4)">
+            <rect x="0" y="0" width="64" height="90" rx="9" fill="#3d3259" stroke="#f2b95c" stroke-width="2"/>
+            <g transform="translate(32,45)" color="#ef7f9c">
+              <use href="#i-heart" width="26" height="26" x="-13" y="-13"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+      <h1>أوضتنا</h1>
+      <p class="start-sub">كوتشينة صغيرة ليكم انتوا الاتنين، على تليفون واحد: واحد يسحب كارت حركة قرب، والتاني يدوس موافقة أو رفض.</p>
+      <button class="btn btn-main" id="startBtn">يلا نلعب <svg class="i fill" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg></button>
+      <p class="start-note">8 كروت بس. الموافقة بتزوّد المزاج، والرفض عادي ومش بيخسّر حد حاجة.</p>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-top">
+        <span class="label">المزاج</span>
+        <span class="hud-score"><svg class="i fill" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg><span id="scoreNum">0</span></span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      <div class="hud-bottom">
+        <span id="roundLabel">كارت 1 من 8</span>
+        <span id="agreeLabel">0 موافقة</span>
+      </div>
+    </div>
+
+    <div class="scene" id="scene">
+      <svg class="room" viewBox="0 0 390 230" aria-hidden="true">
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3b3459"/><stop offset="1" stop-color="#514469"/>
+          </linearGradient>
+          <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#ffd79a" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#ffd79a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sofa" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9c6672"/><stop offset="1" stop-color="#7f4f5c"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="390" height="230" fill="url(#wall)"/>
+        <rect x="0" y="176" width="390" height="54" fill="#5b4038"/>
+        <rect x="0" y="176" width="390" height="4" fill="#6d4c42"/>
+        <ellipse cx="195" cy="205" rx="150" ry="22" fill="#7c4d55" opacity=".55"/>
+
+        <rect x="292" y="26" width="66" height="78" rx="8" fill="#6d5c80"/>
+        <rect x="297" y="31" width="56" height="68" rx="5" fill="#1d2743"/>
+        <circle cx="336" cy="51" r="9" fill="#ffe6b8" opacity=".92"/>
+        <circle cx="326" cy="44" r="1.7" fill="#fff" opacity=".8"/>
+        <circle cx="315" cy="62" r="1.4" fill="#fff" opacity=".6"/>
+        <circle cx="340" cy="82" r="1.4" fill="#fff" opacity=".6"/>
+        <rect x="324" y="31" width="2.4" height="68" fill="#6d5c80" opacity=".9"/>
+        <rect x="297" y="63" width="56" height="2.4" fill="#6d5c80" opacity=".9"/>
+
+        <rect x="30" y="30" width="56" height="46" rx="6" fill="#7d6a90"/>
+        <rect x="35" y="35" width="46" height="36" rx="4" fill="#f5e3d6"/>
+        <path d="M58 53 c-3.6-4.2-9.4-1.6-9.4 3.3 0 4.2 9.4 9 9.4 9 s9.4-4.8 9.4-9 c0-4.9-5.8-7.5-9.4-3.3z" fill="#e2688a"/>
+
+        <circle cx="352" cy="140" r="46" fill="url(#glow)"/>
+        <rect x="349" y="120" width="5" height="52" fill="#8d7a9d"/>
+        <path d="M331 120 l42 0 l-9 -20 l-24 0z" fill="#f2b95c"/>
+        <ellipse cx="352" cy="172" rx="16" ry="4" fill="#8d7a9d" opacity=".7"/>
+
+        <path d="M24 176 q-2 -34 14 -44 q4 18 -4 44z" fill="#4f7f63"/>
+        <path d="M30 176 q14 -30 32 -32 q-6 20 -24 32z" fill="#5e9375"/>
+        <path d="M14 176 h40 l-6 16 h-28z" fill="#a86b52"/>
+
+        <rect x="96" y="138" width="198" height="34" rx="12" fill="url(#sofa)"/>
+        <rect x="86" y="164" width="218" height="22" rx="10" fill="#8f5a67"/>
+        <rect x="86" y="160" width="14" height="26" rx="6" fill="#7f4f5c"/>
+        <rect x="290" y="160" width="14" height="26" rx="6" fill="#7f4f5c"/>
+        <rect x="104" y="172" width="6" height="14" rx="2" fill="#5f3a44"/>
+        <rect x="280" y="172" width="6" height="14" rx="2" fill="#5f3a44"/>
+
+        <g class="char char-him" transform="translate(162,128)">
+          <path d="M-19 42 q0 -26 19 -26 q19 0 19 26 z" fill="#3f7a86"/>
+          <path d="M-13 26 q13 7 26 0 l0 6 q-13 6 -26 0z" fill="#356b76" opacity=".8"/>
+          <circle cx="0" cy="8" r="16" fill="#f2c9a4"/>
+          <path d="M-16 5 q2 -18 16 -18 q14 0 16 18 q-6 -8 -16 -8 q-10 0 -16 8z" fill="#2f2a2e"/>
+          <circle cx="-6" cy="9" r="1.9" fill="#3a2f2a"/><circle cx="6" cy="9" r="1.9" fill="#3a2f2a"/>
+          <path d="M-5 15 q5 4 10 0" stroke="#b06a55" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <circle class="blush" cx="-11" cy="14" r="3.2" fill="#e2688a"/>
+          <circle class="blush" cx="11" cy="14" r="3.2" fill="#e2688a"/>
+        </g>
+
+        <g class="char char-her" transform="translate(228,128)">
+          <path d="M-19 42 q0 -26 19 -26 q19 0 19 26 z" fill="#b6547a"/>
+          <path d="M-12 27 q12 6 24 0 l0 5 q-12 5 -24 0z" fill="#9c4467" opacity=".75"/>
+          <circle cx="0" cy="8" r="16" fill="#f2c9a4"/>
+          <path d="M-16 7 q0 -19 16 -19 q16 0 16 19 q0 15 -3 21 q1 -17 -3 -21 q-6 4 -18 1 q-5 4 -4 20 q-4 -8 -4 -21z" fill="#2b2228"/>
+          <circle cx="-6" cy="9" r="1.9" fill="#3a2f2a"/><circle cx="6" cy="9" r="1.9" fill="#3a2f2a"/>
+          <path d="M-5 15 q5 4 10 0" stroke="#b06a55" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <circle class="blush" cx="-11" cy="14" r="3.2" fill="#e2688a"/>
+          <circle class="blush" cx="11" cy="14" r="3.2" fill="#e2688a"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="turn"><span class="dot"></span><span id="turnText">دورك انت</span><small id="turnHint">— اسحب كارت</small></div>
+
+    <div class="stage">
+      <div class="deck-wrap">
+        <div class="deck-shadow two"></div>
+        <div class="deck-shadow"></div>
+        <div class="card3d" id="card3d">
+          <div class="card-inner">
+            <button class="face face-back" id="cardBack" aria-label="اسحب كارت">
+              <span class="pattern">
+                <svg class="i fill big-heart" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>
+                <span class="hint">اسحب كارت</span>
+                <span class="hint2">دوس هنا</span>
+              </span>
+            </button>
+            <div class="face face-front" id="cardFront">
+              <span class="stamp" id="stamp">مقبول</span>
+              <span class="pip" id="cardPip">1</span>
+              <svg class="i ico" id="cardIco" width="46" height="46" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hug"/></svg>
+              <h2 id="cardTitle">حضن</h2>
+              <p id="cardLine">حضن 30 ثانية من غير كلام</p>
+              <svg class="i suit" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div id="drawHint">
+        <p class="q-line">دوس على الكارت عشان تسحب</p>
+      </div>
+
+      <div id="answerBox" class="hidden">
+        <p class="q-line" id="qLine">توافقي؟</p>
+        <div class="row">
+          <button class="btn btn-yes" id="yesBtn">موافقة <svg class="i fill" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg></button>
+          <button class="btn btn-no" id="noBtn">رفض</button>
+        </div>
+      </div>
+
+      <div id="resultBox" class="hidden">
+        <p class="result-line" id="resultLine"></p>
+        <button class="btn btn-next" id="nextBtn">كمّل</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ END ============ -->
+  <section class="screen" id="screen-end">
+    <div class="end-wrap">
+      <svg width="220" height="118" viewBox="0 0 220 118" aria-hidden="true">
+        <ellipse cx="110" cy="104" rx="78" ry="9" fill="#f0e2e8"/>
+        <path d="M66 100 q0 -30 22 -30 q22 0 22 30z" fill="#3f7a86"/>
+        <circle cx="88" cy="64" r="14" fill="#f2c9a4"/>
+        <path d="M74 61 q2 -15 14 -15 q12 0 14 15 q-5 -7 -14 -7 q-9 0 -14 7z" fill="#2f2a2e"/>
+        <path d="M82 70 q6 5 12 0" stroke="#b06a55" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M110 100 q0 -30 22 -30 q22 0 22 30z" fill="#b6547a"/>
+        <circle cx="132" cy="64" r="14" fill="#f2c9a4"/>
+        <path d="M118 62 q0 -17 14 -17 q14 0 14 17 q0 13 -3 18 q1 -14 -3 -18 q-5 3 -16 1 q-4 3 -3 17 q-3 -7 -3 -18z" fill="#2b2228"/>
+        <path d="M126 70 q6 5 12 0" stroke="#b06a55" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M110 30 c-5.4-7.4-17-2-17 5.4 0 7.4 17 16 17 16 s17-8.6 17-16 c0-7.4-11.6-12.8-17-5.4z" fill="#ef7f9c"/>
+      </svg>
+      <h1 style="font-size:25px">خلصت الكروت</h1>
+      <div class="end-score"><span id="endScore">0</span><small>قلب في المزاج</small></div>
+      <p class="end-line" id="endLine">مزاجكم عالي النهاردة</p>
+      <div class="end-pills">
+        <span class="pill" id="pillAgree">0 موافقة من 8</span>
+        <span class="pill">8 كروت</span>
+      </div>
+      <button class="btn btn-main" id="againBtn">نلعب تاني <svg class="i fill" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg></button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TOTAL_ROUNDS = 8;
+  var PER_ACCEPT = 12;
+  var MAX_SCORE = TOTAL_ROUNDS * PER_ACCEPT;
+
+  var CARDS = [
+    {id:"hug",     icon:"i-hug",     title:"حضن",            line:"حضن 30 ثانية من غير كلام"},
+    {id:"kiss",    icon:"i-kiss",    title:"بوسة",           line:"بوسة على الخد"},
+    {id:"dance",   icon:"i-dance",   title:"رقصة",           line:"رقصة سريعة وسط الأوضة"},
+    {id:"massage", icon:"i-massage", title:"مساج",           line:"مساج 5 دقايق للكتف"},
+    {id:"words",   icon:"i-words",   title:"كلمة حلوة",      line:"كلمة من القلب، حاجة بتحبها فيه"},
+    {id:"sit",     icon:"i-sit",     title:"اقعدوا جنب بعض", line:"5 دقايق جنب بعض من غير موبايل"},
+    {id:"hand",    icon:"i-hand",    title:"إيد في إيد",      line:"3 دقايق إيد في إيد"}
+  ];
+
+  var YES_LINES = {
+    hug:"حضن دافي — قربتوا من بعض.",
+    kiss:"بوسة على الخد وكفاية كده.",
+    dance:"رقصة من غير موسيقى، والضحك كان كفاية.",
+    massage:"الكتف ارتاح، والجو هدي.",
+    words:"الكلام الحلو بيدفي أكتر من أي حاجة.",
+    sit:"قعدة هادية جنب بعض، من غير شاشات.",
+    hand:"إحساس أمان بسيط، ومفيش أحلى منه."
+  };
+
+  var NO_LINES = [
+    "مش دلوقتي — عادي جدًا، مفيش زعل ومفيش نقصان.",
+    "الرفض محترم، والنقاط زي ما هي.",
+    "تمام، من غيرها. نكمّل عادي."
+  ];
+
+  var state = {turn:0, round:1, score:0, agrees:0, deck:[], current:null};
+
+  function $(id){ return document.getElementById(id); }
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t = a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  function showScreen(id){
+    var list = document.querySelectorAll(".screen");
+    for(var i=0;i<list.length;i++){ list[i].classList.remove("active"); }
+    $(id).classList.add("active");
+  }
+
+  function renderHud(){
+    $("scoreNum").textContent = String(state.score);
+    $("barFill").style.width = Math.round((state.score / MAX_SCORE) * 100) + "%";
+    $("roundLabel").textContent = "كارت " + state.round + " من " + TOTAL_ROUNDS;
+    $("agreeLabel").textContent = state.agrees + " موافقة";
+    $("turnText").textContent = state.turn === 0 ? "دورك انت" : "دورها هي";
+  }
+
+  function phase(name){
+    $("drawHint").classList.add("hidden");
+    $("answerBox").classList.add("hidden");
+    $("resultBox").classList.add("hidden");
+    if(name === "draw"){ $("drawHint").classList.remove("hidden"); $("turnHint").textContent = "— اسحب كارت"; }
+    if(name === "answer"){ $("answerBox").classList.remove("hidden"); $("turnHint").textContent = "— رد الطرف التاني"; }
+    if(name === "result"){ $("resultBox").classList.remove("hidden"); $("turnHint").textContent = "— كمّل"; }
+  }
+
+  function drawCard(){
+    if(state.deck.length === 0){ state.deck = shuffle(CARDS); }
+    var card = state.deck.shift();
+    state.current = card;
+    $("cardPip").textContent = String(state.round);
+    $("cardIco").querySelector("use").setAttribute("href", "#" + card.icon);
+    $("cardTitle").textContent = card.title;
+    $("cardLine").textContent = card.line;
+    $("qLine").textContent = state.turn === 0
+      ? "هو سحب كارت «" + card.title + "» — توافقي؟"
+      : "هي سحبت كارت «" + card.title + "» — توافق؟";
+    $("stamp").className = "stamp";
+    $("stamp").textContent = "مقبول";
+    $("card3d").classList.remove("answered");
+    $("card3d").classList.add("flipped");
+    $("scene").classList.remove("close");
+    phase("answer");
+  }
+
+  function popHearts(n){
+    var scene = $("scene");
+    for(var i=0;i<n;i++){
+      var svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("class","i fill float-heart");
+      svg.setAttribute("width", String(15 + Math.round(Math.random()*8)));
+      svg.setAttribute("height", String(15 + Math.round(Math.random()*8)));
+      svg.setAttribute("viewBox","0 0 24 24");
+      var u = document.createElementNS("http://www.w3.org/2000/svg","use");
+      u.setAttribute("href","#i-heart");
+      svg.appendChild(u);
+      svg.style.right = (16 + Math.random()*64) + "%";
+      svg.style.bottom = (22 + Math.random()*24) + "px";
+      svg.style.animationDelay = (i*70) + "ms";
+      scene.appendChild(svg);
+      (function(node){
+        setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, 2200);
+      })(svg);
+    }
+  }
+
+  function answer(ok){
+    var card = state.current;
+    if(ok){
+      state.score += PER_ACCEPT;
+      state.agrees += 1;
+      $("scene").classList.add("close");
+      popHearts(6);
+      $("stamp").className = "stamp";
+      $("stamp").textContent = "مقبول";
+      $("resultLine").innerHTML = YES_LINES[card.id] + " <b>+" + PER_ACCEPT + " مزاج</b>";
+    } else {
+      $("scene").classList.remove("close");
+      $("stamp").className = "stamp no";
+      $("stamp").textContent = "مش دلوقتي";
+      $("resultLine").textContent = NO_LINES[(state.round - 1) % NO_LINES.length];
+    }
+    $("card3d").classList.add("answered");
+    renderHud();
+    phase("result");
+  }
+
+  function nextTurn(){
+    if(state.round >= TOTAL_ROUNDS){ finish(); return; }
+    state.round += 1;
+    state.turn = state.turn === 0 ? 1 : 0;
+    state.current = null;
+    $("card3d").classList.remove("flipped","answered");
+    $("scene").classList.remove("close");
+    renderHud();
+    phase("draw");
+  }
+
+  function finish(){
+    $("endScore").textContent = String(state.score);
+    $("pillAgree").textContent = state.agrees + " موافقة من " + TOTAL_ROUNDS;
+    var line;
+    if(state.score >= 84){
+      line = "مزاجكم عالي جدًا — ليلة حلوة، خلّوها عادة.";
+    } else if(state.score >= 48){
+      line = "مزاج حلو. اللعبة دي مجرد بداية كلام بينكم.";
+    } else if(state.score >= 24){
+      line = "الدنيا بسيطة: كل واحد قال رأيه من غير زعل.";
+    } else {
+      line = "مش مهم النقاط خالص — المهم إنكم قعدتوا مع بعض.";
+    }
+    $("endLine").textContent = line;
+    showScreen("screen-end");
+  }
+
+  function startGame(){
+    state = {turn:0, round:1, score:0, agrees:0, deck:shuffle(CARDS), current:null};
+    $("card3d").classList.remove("flipped","answered");
+    $("scene").classList.remove("close");
+    renderHud();
+    phase("draw");
+    showScreen("screen-game");
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+  $("againBtn").addEventListener("click", startGame);
+  $("cardBack").addEventListener("click", drawCard);
+  $("yesBtn").addEventListener("click", function(){ answer(true); });
+  $("noBtn").addEventListener("click", function(){ answer(false); });
+  $("nextBtn").addEventListener("click", nextTurn);
+
+  renderHud();
+})();
+</script>
+</body>
+</html>
